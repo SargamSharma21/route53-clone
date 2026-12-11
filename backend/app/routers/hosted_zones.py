@@ -1,0 +1,140 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select, func
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models.hosted_zone import HostedZone
+from app.schemas.hosted_zone import (
+    ZoneCreate,
+    ZoneUpdate,
+    ZoneResponse,
+    ZoneListResponse
+)
+
+router = APIRouter(
+    prefix="/api/zones",
+    tags=["Hosted Zones"]
+)
+
+@router.post("", response_model=ZoneResponse, status_code=201)
+def create_zone(
+    data: ZoneCreate,
+    db: Session = Depends(get_db)
+):
+    zone = HostedZone(
+        domain_name=data.domain_name,
+        zone_type=data.zone_type,
+        comment=data.comment
+    )
+
+    db.add(zone)
+    db.commit()
+    db.refresh(zone)
+
+    return zone
+
+
+@router.get("", response_model=ZoneListResponse)
+def list_zones(
+    search: str = "",
+    zone_type: str | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+    stmt = select(HostedZone)
+
+    if search:
+        stmt = stmt.where(
+            HostedZone.domain_name.contains(
+                search.strip().lower(),
+                autoescape=True
+            )
+        )
+
+    if zone_type:
+        if zone_type not in ("public", "private"):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid zone type"
+            )
+
+        stmt = stmt.where(
+            HostedZone.zone_type == zone_type
+        )
+
+    total = db.scalar(
+        select(func.count()).select_from(stmt.subquery())
+    )
+
+    stmt = stmt.order_by(
+        HostedZone.created_at.desc(),
+        HostedZone.id
+    )
+
+    stmt = stmt.offset(
+        (page - 1) * page_size
+    ).limit(page_size)
+
+    zones = db.scalars(stmt).all()
+
+    return {
+        "items": zones,
+        "total": total,
+        "page": page,
+        "page_size": page_size
+    }
+
+@router.get("/{zone_id}", response_model=ZoneResponse)
+def get_zone(
+    zone_id: str,
+    db: Session = Depends(get_db)
+):
+    zone = db.get(HostedZone, zone_id)
+
+    if zone is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Hosted zone not found"
+        )
+
+    return zone
+
+
+@router.patch("/{zone_id}", response_model=ZoneResponse)
+def update_zone(
+    zone_id: str,
+    data: ZoneUpdate,
+    db: Session = Depends(get_db)
+):
+    zone = db.get(HostedZone, zone_id)
+
+    if zone is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Hosted zone not found"
+        )
+
+    zone.comment = data.comment
+
+    db.commit()
+    db.refresh(zone)
+
+    return zone
+
+
+@router.delete("/{zone_id}", status_code=204)
+def delete_zone(
+    zone_id: str,
+    db: Session = Depends(get_db)
+):
+    zone = db.get(HostedZone, zone_id)
+
+    if zone is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Hosted zone not found"
+        )
+
+    db.delete(zone)
+    db.commit()

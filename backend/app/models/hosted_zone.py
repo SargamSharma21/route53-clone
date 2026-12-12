@@ -18,6 +18,10 @@ class HostedZone(Base):
             "zone_type IN ('public', 'private')",
             name="valid_zone_type"
         ),
+        CheckConstraint(
+            "tier IN ('standard', 'advanced')",
+            name="valid_zone_tier"
+        ),
     )
 
     id: Mapped[str] = mapped_column(
@@ -25,7 +29,14 @@ class HostedZone(Base):
         primary_key=True,
         default=generate_zone_id
     )
-    
+
+    tier: Mapped[str] = mapped_column(
+        String(20),
+        default="standard",
+        server_default="standard",
+        nullable=False
+    )
+
     owner_id: Mapped[str] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,

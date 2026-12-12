@@ -29,6 +29,7 @@ class DNSRecord(Base):
             "zone_id",
             "name",
             "record_type",
+            "set_identifier",
             name="unique_record_set"
         ),
         CheckConstraint(
@@ -40,6 +41,13 @@ class DNSRecord(Base):
             "('A','AAAA','CNAME','MX','TXT','NS',"
             "'PTR','SRV','CAA','SOA')",
             name="valid_record_type"
+        ),
+        CheckConstraint(
+            "routing_policy IN ("
+            "'simple', 'weighted', 'latency', "
+            "'failover', 'geolocation', 'geoproximity', "
+            "'multivalue', 'ip_based')",
+            name="valid_routing_policy"
         ),
     )
 
@@ -58,6 +66,50 @@ class DNSRecord(Base):
     name: Mapped[str] = mapped_column(
         String(253),
         nullable=False
+    )
+    is_protected: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="0",
+        nullable=False
+    )
+
+    comment: Mapped[str] = mapped_column(
+        String(256),
+        default="",
+        server_default="",
+        nullable=False
+    )
+
+    is_alias: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="0",
+        nullable=False
+    )
+
+    alias_target: Mapped[str | None] = mapped_column(
+        String(253),
+        nullable=True
+    )
+
+    routing_config: Mapped[dict] = mapped_column(
+        JSON,
+        default=dict,
+        server_default="{}",
+        nullable=False
+    )
+
+    set_identifier: Mapped[str] = mapped_column(
+        String(128),
+        default="",
+        server_default="",
+        nullable=False
+    )
+
+    health_check_id: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True
     )
 
     record_type: Mapped[str] = mapped_column(

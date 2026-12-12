@@ -10,6 +10,8 @@ from app.routers.dns_records import router as records_router
 from app.models.user import User
 from app.models.session import UserSession
 from app.routers.auth import router as auth_router
+from app.models.zone_tag import ZoneTag
+from app.models.change_history import ChangeHistory
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

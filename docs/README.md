@@ -272,7 +272,8 @@ The startup script applies Alembic migrations before launching Uvicorn. Hosting 
 ## Application Preview
 
 ### Hosted Zones
-![Hosted Zones](./screenshots/hosted-zones.png)
+![Hosted Zones](./screenshots/hosted-zones1.png)
+
 
 ### DNS Record Management
 ![DNS Records](./screenshots/dns-records.png)

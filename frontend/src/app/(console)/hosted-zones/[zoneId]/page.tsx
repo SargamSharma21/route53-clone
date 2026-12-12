@@ -1,8 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import {
+  useParams,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+import ZoneTags from "@/components/zones/ZoneTags";
+import RecordsTable from "@/components/records/RecordsTable";
+import ChangeHistory from "@/components/zones/ChangeHistory";
+import RecordProtections from "@/components/records/RecordProtections";
 
 import {
   Header,
@@ -11,26 +18,19 @@ import {
   ExpandableSection,
   ColumnLayout,
   Tabs,
-  Table,
   Container,
   Box,
   Alert,
   Spinner,
   Modal,
   Input,
+  Flashbar,
 } from "@cloudscape-design/components";
 
 import {
   useZone,
   useDeleteZone,
 } from "@/hooks/useZones";
-
-import { api } from "@/lib/api";
-
-import {
-  DNSRecord,
-  PaginatedResponse,
-} from "@/types/api";
 
 export default function HostedZoneDetailsPage() {
   const { zoneId } = useParams<{ zoneId: string }>();
@@ -42,19 +42,44 @@ export default function HostedZoneDetailsPage() {
 
   const [activeTab, setActiveTab] = useState("records");
   const [expanded, setExpanded] = useState(true);
+  const [notification, setNotification] = useState("");
+  const searchParams = useSearchParams();
 
+    const notice = searchParams.get("notice");
+    const count = searchParams.get("count");
+
+    let urlNotification = "";
+
+    if (notice === "records-created") {
+    urlNotification =
+        count === "1"
+        ? "The record was successfully created."
+        : `${count ?? "Multiple"} records were successfully created.`;
+    } else if (notice === "record-updated") {
+    urlNotification =
+        "The record was successfully updated.";
+    } else if (searchParams.get("created") === "true") {
+    urlNotification =
+        "The hosted zone was successfully created.";
+    } else if (searchParams.get("updated") === "true") {
+    urlNotification =
+        "The hosted zone was successfully updated.";
+    }
+
+    const displayedNotification =
+    notification || urlNotification;
+
+    function dismissNotification() {
+    setNotification("");
+
+    router.replace(`/hosted-zones/${zoneId}`, {
+        scroll: false,
+    });
+    }
   const [deleteVisible, setDeleteVisible] = useState(false);
   const [confirmation, setConfirmation] = useState("");
 
-  const records = useQuery({
-    queryKey: ["records", zoneId],
-    queryFn: () =>
-      api<PaginatedResponse<DNSRecord>>(
-        `/zones/${zoneId}/records?page_size=100`
-      ),
-    enabled: Boolean(zone.data),
-  });
-
+  // Delete hosted zone
   async function handleDelete() {
     try {
       await deleteZone.mutateAsync(zoneId);
@@ -64,10 +89,12 @@ export default function HostedZoneDetailsPage() {
     }
   }
 
+  // Loading state
   if (zone.isPending) {
     return <Spinner size="large" />;
   }
 
+  // Error state
   if (zone.error || !zone.data) {
     return (
       <Alert type="error">
@@ -78,6 +105,7 @@ export default function HostedZoneDetailsPage() {
 
   const data = zone.data;
 
+  // Reusable hosted zone property
   function detail(label: string, value: string | number) {
     return (
       <div>
@@ -87,6 +115,7 @@ export default function HostedZoneDetailsPage() {
     );
   }
 
+  // Placeholder for upcoming features
   function placeholder(title: string) {
     return (
       <Container header={<Header>{title}</Header>}>
@@ -100,6 +129,22 @@ export default function HostedZoneDetailsPage() {
   return (
     <SpaceBetween size="l">
 
+      {/* Success notifications */}
+      {displayedNotification && (
+        <Flashbar
+            items={[
+            {
+                type: "success",
+                content: displayedNotification,
+                dismissible: true,
+                onDismiss: dismissNotification,
+                id: "record-notification",
+            },
+            ]}
+        />
+        )}
+
+      {/* Hosted zone heading */}
       <Header
         variant="h1"
         actions={
@@ -117,6 +162,7 @@ export default function HostedZoneDetailsPage() {
         {data.domain_name}
       </Header>
 
+      {/* Hosted zone details */}
       <ExpandableSection
         variant="container"
         expanded={expanded}
@@ -125,9 +171,7 @@ export default function HostedZoneDetailsPage() {
         }
         headerText="Hosted zone details"
         headerActions={
-          <Button
-            href={`/hosted-zones/${zoneId}/edit`}
-          >
+          <Button href={`/hosted-zones/${zoneId}/edit`}>
             Edit hosted zone
           </Button>
         }
@@ -136,7 +180,13 @@ export default function HostedZoneDetailsPage() {
 
           <SpaceBetween size="l">
             {detail("Hosted zone name", data.domain_name)}
-            {detail("Type", data.zone_type === "public" ? "Public" : "Private")}
+
+            {detail(
+              "Type",
+              data.zone_type === "public"
+                ? "Public"
+                : "Private"
+            )}
           </SpaceBetween>
 
           <SpaceBetween size="l">
@@ -145,13 +195,20 @@ export default function HostedZoneDetailsPage() {
           </SpaceBetween>
 
           <SpaceBetween size="l">
-            {detail("Tier", data.tier === "standard" ? "Standard" : "Advanced")}
+            {detail(
+              "Tier",
+              data.tier === "standard"
+                ? "Standard"
+                : "Advanced"
+            )}
+
             {detail("Description", data.comment || "-")}
           </SpaceBetween>
 
         </ColumnLayout>
       </ExpandableSection>
 
+      {/* Hosted zone management tabs */}
       <Tabs
         activeTabId={activeTab}
         onChange={({ detail }) =>
@@ -160,75 +217,12 @@ export default function HostedZoneDetailsPage() {
         tabs={[
           {
             id: "records",
-            label: "Records",
+            label: `Records (${data.record_count})`,
             content: (
-              <Table
-                items={records.data?.items ?? []}
-                loading={records.isFetching}
-                loadingText="Loading records"
-                trackBy="id"
-
-                header={
-                  <Header
-                    counter={`(${records.data?.total ?? 0})`}
-                    actions={
-                      <Button
-                        variant="primary"
-                        disabled
-                      >
-                        Create record
-                      </Button>
-                    }
-                  >
-                    Records
-                  </Header>
-                }
-
-                columnDefinitions={[
-                  {
-                    id: "name",
-                    header: "Record name",
-                    cell: (record) => record.name,
-                  },
-                  {
-                    id: "type",
-                    header: "Type",
-                    cell: (record) => record.record_type,
-                  },
-                  {
-                    id: "routing",
-                    header: "Routing policy",
-                    cell: (record) => record.routing_policy,
-                  },
-                  {
-                    id: "alias",
-                    header: "Alias",
-                    cell: (record) =>
-                      record.is_alias ? "Yes" : "No",
-                  },
-                  {
-                    id: "values",
-                    header: "Value/Route traffic to",
-                    cell: (record) =>
-                      record.is_alias
-                        ? record.alias_target
-                        : record.values.join(", "),
-                  },
-                  {
-                    id: "ttl",
-                    header: "TTL (seconds)",
-                    cell: (record) =>
-                      record.is_alias ? "-" : record.ttl,
-                  },
-                ]}
-
-                empty={
-                  <Box textAlign="center" padding="l">
-                    {records.error
-                      ? records.error.message
-                      : "No records"}
-                  </Box>
-                }
+              <RecordsTable
+                zoneId={zoneId}
+                onNotification={setNotification}
+                onViewHistory={() => setActiveTab("history")}
               />
             ),
           },
@@ -250,21 +244,34 @@ export default function HostedZoneDetailsPage() {
           {
             id: "history",
             label: "Change history",
-            content: placeholder("Change history"),
+            content: (
+                <ChangeHistory zoneId={zoneId} />
+            ),
           },
           {
             id: "protection",
             label: "Record protections",
-            content: placeholder("Record protections"),
-          },
+            content: (
+                <RecordProtections
+                zoneId={zoneId}
+                onNotification={setNotification}
+                />
+            ),
+            },
           {
             id: "tags",
             label: "Tags",
-            content: placeholder("Tags"),
-          },
+            content: (
+                <ZoneTags
+                zoneId={zoneId}
+                onNotification={setNotification}
+                />
+            ),
+            },
         ]}
       />
 
+      {/* Delete hosted zone confirmation modal */}
       <Modal
         visible={deleteVisible}
         header="Delete hosted zone"

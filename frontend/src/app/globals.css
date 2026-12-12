@@ -462,3 +462,173 @@ a {
 .console-content h1 {
   letter-spacing: -0.3px;
 }
+
+/* =========================================
+   DNS RECORDS WORKSPACE
+   ========================================= */
+
+.records-workspace {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.records-table-container {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.record-details-panel {
+  flex: 0 0 27%;
+  min-width: 280px;
+  max-width: 400px;
+
+  background: #ffffff;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+
+  padding: 16px;
+
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
+}
+
+.record-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.record-panel-heading h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.record-property {
+  padding: 2px 0;
+}
+
+.record-property-label {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  color: #161616;
+}
+
+.record-property-value {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+
+  font-size: 14px;
+  line-height: 1.6;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.record-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent;
+  border: none;
+  color: #315cff;
+
+  padding: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.record-copy-button:hover {
+  background: #edf0f7;
+  border-radius: 3px;
+}
+
+.record-panel-divider {
+  border: none;
+  border-top: 1px solid #dedede;
+  margin: 4px 0;
+}
+
+.record-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.record-search {
+  flex: 1;
+  min-width: 180px;
+}
+
+.record-name-link {
+  border: none;
+  background: transparent;
+  color: #315cff;
+
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.record-table-values {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .records-workspace {
+    flex-direction: column;
+  }
+
+  .records-table-container {
+    width: 100%;
+  }
+
+  .record-details-panel {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+  }
+}
+
+/* =========================================
+   CHANGE HISTORY
+   ========================================= */
+
+.history-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.history-json {
+  background: #f5f5f5;
+  border: 1px solid #dedede;
+  border-radius: 8px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 400px;
+  overflow-y: auto;
+}

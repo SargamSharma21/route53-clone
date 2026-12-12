@@ -1,21 +1,42 @@
+import os
 from pathlib import Path
+
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DB_PATH = Path(__file__).resolve().parent.parent / "route53.db"
+
+DEFAULT_DB_PATH = (
+    Path(__file__).resolve().parent.parent / "route53.db"
+)
+
+DB_PATH = Path(
+    os.getenv("DB_PATH", str(DEFAULT_DB_PATH))
+).expanduser().resolve()
+
+DB_PATH.parent.mkdir(
+    parents=True,
+    exist_ok=True
+)
 
 DATABASE_URL = f"sqlite:///{DB_PATH}"
 
+
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False}
+    connect_args={
+        "check_same_thread": False,
+        "timeout": 30
+    }
 )
 
 
 @event.listens_for(engine, "connect")
-def enable_foreign_keys(connection, _):
+def configure_sqlite(connection, _):
     cursor = connection.cursor()
+
     cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.execute("PRAGMA busy_timeout=30000")
+
     cursor.close()
 
 
@@ -31,6 +52,7 @@ class Base(DeclarativeBase):
 
 def get_db():
     db = SessionLocal()
+
     try:
         yield db
     finally:

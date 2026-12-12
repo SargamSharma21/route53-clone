@@ -3,9 +3,11 @@ import os
 SESSION_COOKIE_NAME = "route53_session"
 SESSION_DURATION_HOURS = 24
 
-COOKIE_SECURE = (
-    os.getenv("APP_ENV", "development") == "production"
-)
+APP_ENV = os.getenv("APP_ENV", "development")
+
+IS_PRODUCTION = APP_ENV == "production"
+
+COOKIE_SECURE = IS_PRODUCTION
 
 DEMO_ACCOUNTS = {
     "demo@example.com": {
@@ -31,3 +33,14 @@ ALLOWED_ORIGINS = {
     ).split(",")
     if origin.strip()
 }
+
+if IS_PRODUCTION:
+    if not os.getenv("ALLOWED_ORIGINS", "").strip():
+        raise RuntimeError(
+            "ALLOWED_ORIGINS must be configured in production"
+        )
+
+    if not ALLOWED_ORIGINS:
+        raise RuntimeError(
+            "At least one allowed origin is required"
+        )

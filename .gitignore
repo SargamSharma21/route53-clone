@@ -20,5 +20,6 @@ out/
 !.env.example
 
 # macOS
-.DS_Store*.db.backup
+.DS_Store
+*.db.backup
 *.backup

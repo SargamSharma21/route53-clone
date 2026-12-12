@@ -33,9 +33,9 @@ const ACTION_OPTIONS = [
 
 const RESOURCE_OPTIONS = [
   { label: "All resources", value: "" },
-  { label: "Hosted zone", value: "zone" },
-  { label: "DNS record", value: "record" },
-  { label: "Tag", value: "tag" },
+  { label: "Hosted zone", value: "hosted_zone" },
+  { label: "DNS record", value: "dns_record" },
+  { label: "Tag", value: "zone_tag" },
 ];
 
 function formatDate(value: string) {

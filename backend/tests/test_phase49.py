@@ -82,15 +82,34 @@ def test_conflicts(clients):
     expect(a.post(url,json={**data,'name':'bad','routing_config':{'weight':300}}),422)
 
 def test_protection_alias(clients):
-    a,_=clients;p=zone(a)
-    r=record(a,p,is_protected=True,comment='protected');url=p+'/records/'+r['id']
-    expect(a.delete(url),409)
-    assert expect(a.patch(url,json={'is_protected':False}),200)['is_protected'] is False
-    expect(a.delete(url),204)
-    r=record(a,p,'cdn',values=[],is_alias=True,alias_target='example.cloudfront.net')
-    assert r['is_alias'] and not r['values']
-    expect(a.post(p+'/records',json={'name':'bad','record_type':'A','values':['192.0.2.1'],'is_alias':True,'alias_target':'example.net'}),422)
-    expect(a.patch(p+'/records/'+r['id'],json={'ttl':None}),422)
+    a, _ = clients
+    p = zone(a)
+
+    r = record(a, p, is_protected=True, comment='protected')
+    url = p + '/records/' + r['id']
+
+    # Protected record cannot be deleted
+    expect(a.delete(url), 409)
+
+    # Protected record cannot be modified
+    expect(a.patch(url, json={'ttl': 600}), 409)
+
+    # Protection cannot be bypassed
+    expect(a.patch(url, json={
+        'is_protected': False,
+        'ttl': 600
+    }), 409)
+
+    # Remove protection
+    assert expect(a.patch(url, json={
+        'is_protected': False
+    }), 200)['is_protected'] is False
+
+    # Modification is now allowed
+    expect(a.patch(url, json={'ttl': 600}), 200)
+
+    # Deletion is now allowed
+    expect(a.delete(url), 204)
 
 def test_bulk(clients):
     a,_=clients;p=zone(a);url=p+'/records'

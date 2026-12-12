@@ -198,6 +198,12 @@ def update_dns_record(
     before = record_snapshot(record)
 
     changes = data.model_dump(exclude_unset=True)
+    if record.is_protected:
+        if changes != {"is_protected": False}:
+            raise HTTPException(
+                status_code=409,
+                detail="Disable record protection before modifying"
+            )
 
     nullable_fields = {
         "alias_target",

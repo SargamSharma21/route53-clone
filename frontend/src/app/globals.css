@@ -53,7 +53,7 @@ a {
   gap: 12px;
   padding: 0 16px;
   background: var(--aws-background);
-  border-top: 5px solid #554439;
+  border-top: none
   border-bottom: 1px solid var(--aws-border);
   position: relative;
   z-index: 30;
@@ -631,4 +631,228 @@ a {
   overflow-wrap: anywhere;
   max-height: 400px;
   overflow-y: auto;
+}
+
+/* =========================================
+   ROUTE 53 DASHBOARD
+   ========================================= */
+
+.dashboard-services {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  padding: 6px 0;
+}
+
+.dashboard-service {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.dashboard-service p {
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 260px;
+  margin: 0;
+  flex: 1;
+}
+
+.dashboard-domain-count {
+  font-size: 26px;
+  font-weight: 500;
+  margin-top: 12px;
+  margin-bottom: 6px;
+}
+
+.dashboard-resources {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-resource {
+  padding: 9px 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.dashboard-resource:first-child {
+  padding-top: 0;
+}
+
+.dashboard-resource:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+  .dashboard-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 28px;
+  }
+}
+
+@media (max-width: 650px) {
+  .dashboard-services {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================
+   CONSOLE FOOTER
+   ========================================= */
+
+.console-body {
+  min-height: 0;
+}
+
+.console-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 0 16px;
+  border-top: 1px solid #dedede;
+  background: #f7f7f7;
+  color: #414141;
+  font-size: 11px;
+  gap: 16px;
+}
+
+.console-footer-left,
+.console-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.console-footer-left span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.console-footer-right a {
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.console-footer-right a:hover {
+  text-decoration: underline;
+}
+
+.console-disclaimer {
+  font-weight: 500;
+}
+
+@media (max-width: 1100px) {
+  .console-footer-left span:nth-child(2),
+  .console-footer-left span:nth-child(4) {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .console-footer-left {
+    display: none;
+  }
+
+  .console-footer-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+
+/* AWS console resource links */
+
+.aws-resource-link,
+.aws-resource-link:visited,
+.record-name-link {
+    color: #161616 !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    font-weight: 400;
+}
+
+.aws-resource-link:hover,
+.record-name-link:hover {
+    color: #161616 !important;
+    text-decoration-thickness: 2px;
+}
+
+.breadcrumb-links a {
+    color: #161616;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.record-details-panel {
+    border: none;
+    border-left: 1px solid #dedede;
+    border-radius: 0;
+    background: #f7f7f7;
+    box-shadow: none;
+    padding: 20px 24px;
+}
+
+.console-footer {
+    border-radius: 0;
+}
+
+.aws-sidebar {
+    scrollbar-width: thin;
+}
+/* Hosted zone listing */
+.zone-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.zone-search { flex: 1 1 300px; min-width: 180px; }
+.zone-listing { min-width: 0; }
+.zone-listing table { background: var(--aws-background); }
+.zone-listing th, .zone-listing td { background-color: transparent; }
+.record-name-link { font: inherit; }
+
+
+/* DNS record form layout */
+
+.dns-name-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.dns-name-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.dns-domain-suffix {
+    color: #414141;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.dns-ttl-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.dns-ttl-input {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 650px) {
+    .dns-name-input,
+    .dns-ttl-controls {
+        flex-wrap: wrap;
+    }
 }

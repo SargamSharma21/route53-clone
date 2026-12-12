@@ -17,6 +17,9 @@ import {
   Alert,
   Flashbar,
   Input,
+  CollectionPreferences,
+  ButtonDropdown,
+  Link as ConsoleLink,
 } from "@cloudscape-design/components";
 
 import {
@@ -41,7 +44,10 @@ export default function HostedZonesPage() {
   const [confirmation, setConfirmation] = useState("");
   const [notification, setNotification] = useState("");
 
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
+  const [visibleColumns, setVisibleColumns] = useState([
+    "domain_name", "tier", "zone_type", "created_by", "record_count", "comment", "id"
+  ]);
 
   const zones = useZones({
     search,
@@ -53,7 +59,7 @@ export default function HostedZonesPage() {
 
   const deleteZone = useDeleteZone();
 
-  const selected = selectedItems[0];
+  const selected = selectedItems.length === 1 ? selectedItems[0] : undefined;
 
   function resetSelection() {
     setPage(1);
@@ -101,8 +107,10 @@ export default function HostedZonesPage() {
         </Alert>
       )}
 
-      <Table
+      <div className="zone-listing">
+      <Table<HostedZone>
         variant="container"
+        visibleColumns={visibleColumns}
 
         items={zones.data?.items ?? []}
 
@@ -111,7 +119,7 @@ export default function HostedZonesPage() {
 
         trackBy="id"
 
-        selectionType="single"
+        selectionType="multi"
         selectedItems={selectedItems}
 
         onSelectionChange={({ detail }) =>
@@ -123,7 +131,8 @@ export default function HostedZonesPage() {
         header={
           <Header
             variant="h1"
-            counter={`(${zones.data?.total ?? 0})`}
+            counter={selectedItems.length ? `(${selectedItems.length}/${zones.data?.total ?? 0})` : `(${zones.data?.total ?? 0})`}
+            info={<ConsoleLink href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-working-with.html" external>Info</ConsoleLink>}
             actions={
               <SpaceBetween direction="horizontal" size="xs">
 
@@ -137,13 +146,15 @@ export default function HostedZonesPage() {
                   disabled={!selected}
                   onClick={() =>
                     router.push(
-                      `/hosted-zones/${selected.id}`
+                      `/hosted-zones/${selected?.id}`
                     )
                   }
                 >
                   View details
                 </Button>
 
+                <Button disabled={!selected} onClick={() => selected && router.push(`/hosted-zones/${selected.id}/edit`)}>Edit</Button>
+                <ButtonDropdown disabled={!selected} items={[{id:"edit-tier",text:"Change tier"}]} onItemClick={() => selected && router.push(`/hosted-zones/${selected.id}/edit`)}>Manage tier</ButtonDropdown>
                 <Button
                   disabled={!selected}
                   onClick={() => {
@@ -170,16 +181,17 @@ export default function HostedZonesPage() {
         }
 
         filter={
-          <SpaceBetween direction="horizontal" size="xs">
-
+          <div className="zone-filters">
+            <div className="zone-search">
             <TextFilter
               filteringText={search}
-              filteringPlaceholder="Find hosted zones"
+              filteringPlaceholder="Filter hosted zones by name or value"
               onChange={({ detail }) => {
                 setSearch(detail.filteringText);
                 resetSelection();
               }}
             />
+            </div>
 
             <Select
               selectedOption={{
@@ -221,7 +233,7 @@ export default function HostedZonesPage() {
               }}
             />
 
-          </SpaceBetween>
+          </div>
         }
 
         pagination={
@@ -240,6 +252,7 @@ export default function HostedZonesPage() {
           />
         }
 
+        preferences={<CollectionPreferences title="Preferences" confirmLabel="Confirm" cancelLabel="Cancel" preferences={{pageSize,visibleContent:visibleColumns}} onConfirm={({detail})=>{setPageSize(detail.pageSize ?? 10);setVisibleColumns([...(detail.visibleContent ?? visibleColumns)]);resetSelection();}} pageSizePreference={{title:"Page size",options:[10,25,50,100].map(value=>({value,label:`${value} hosted zones`}))}} visibleContentPreference={{title:"Visible columns",options:[{label:"Hosted zone properties",options:[{id:"domain_name",label:"Hosted zone name"},{id:"tier",label:"Tier"},{id:"zone_type",label:"Type"},{id:"created_by",label:"Created by"},{id:"record_count",label:"Record count"},{id:"comment",label:"Description"},{id:"id",label:"Hosted zone ID"}]}]}} />}
         columnDefinitions={[
           {
             id: "domain_name",
@@ -255,15 +268,6 @@ export default function HostedZonesPage() {
             width: 240,
           },
           {
-            id: "zone_type",
-            header: "Type",
-            cell: (zone) =>
-              zone.zone_type === "public"
-                ? "Public"
-                : "Private",
-            width: 100,
-          },
-          {
             id: "tier",
             header: "Tier",
             cell: (zone) =>
@@ -272,6 +276,16 @@ export default function HostedZonesPage() {
                 : "Advanced",
             width: 110,
           },
+          {
+            id: "zone_type",
+            header: "Type",
+            cell: (zone) =>
+              zone.zone_type === "public"
+                ? "Public"
+                : "Private",
+            width: 100,
+          },
+          { id: "created_by", header: "Created by", cell: () => "Route 53", width: 120 },
           {
             id: "record_count",
             header: "Record count",
@@ -321,6 +335,7 @@ export default function HostedZonesPage() {
           </Box>
         }
       />
+      </div>
 
       <Modal
         visible={deleteVisible}

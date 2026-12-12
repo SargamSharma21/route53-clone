@@ -65,6 +65,7 @@ def list_records(
     search: str = "",
     record_type: str | None = None,
     routing_policy: str | None = None,
+    is_protected: bool | None = None,  # NEW
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -111,6 +112,12 @@ def list_records(
 
         stmt = stmt.where(
             DNSRecord.routing_policy == routing_policy
+        )
+
+    # NEW: Filter records by protection status
+    if is_protected is not None:
+        stmt = stmt.where(
+            DNSRecord.is_protected == is_protected
         )
 
     total = db.scalar(

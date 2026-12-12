@@ -16,8 +16,15 @@ import Spinner from "@cloudscape-design/components/spinner";
 
 import TopNavigation from "./TopNavigation";
 import Sidebar from "./Sidebar";
+import ConsoleFooter from "./ConsoleFooter";
 
 import { useAuth } from "@/providers/AuthProvider";
+import { useZone } from "@/hooks/useZones";
+
+interface Breadcrumb {
+  label: string;
+  href?: string;
+}
 
 function formatSegment(segment: string) {
   const value = decodeURIComponent(segment).replace(/-/g, " ");
@@ -39,6 +46,67 @@ export default function ConsoleLayout({
 
   const segments = pathname.split("/").filter(Boolean);
 
+  const isHostedZonePage = segments[0] === "hosted-zones";
+
+  const zoneId =
+    isHostedZonePage &&
+    segments.length >= 2 &&
+    segments[1] !== "create"
+      ? segments[1]
+      : "";
+
+  const zone = useZone(user ? zoneId : "");
+
+  const isRecordForm =
+    pathname.endsWith("/records/create") ||
+    (
+      pathname.includes("/records/") &&
+      pathname.endsWith("/edit")
+    );
+
+  const breadcrumbs: Breadcrumb[] = [];
+
+  if (isHostedZonePage) {
+    breadcrumbs.push({
+      label: "Hosted zones",
+      href: "/hosted-zones",
+    });
+
+    if (segments[1] === "create") {
+      breadcrumbs.push({
+        label: "Create hosted zone",
+      });
+    } else if (zoneId) {
+      breadcrumbs.push({
+        label: zone.data?.domain_name ?? zoneId,
+        href: `/hosted-zones/${zoneId}`,
+      });
+
+      if (segments[2] === "records") {
+        if (segments[3] === "create") {
+          breadcrumbs.push({
+            label: "Create record",
+          });
+        } else if (segments[4] === "edit") {
+          breadcrumbs.push({
+            label: "Edit record",
+          });
+        }
+      } else if (segments[2] === "edit") {
+        breadcrumbs.push({
+          label: "Edit hosted zone",
+        });
+      }
+    }
+  } else {
+    segments.forEach((segment, index) => {
+      breadcrumbs.push({
+        label: formatSegment(segment),
+        href: "/" + segments.slice(0, index + 1).join("/"),
+      });
+    });
+  }
+
   useEffect(() => {
     if (!loading && !user && !error) {
       router.replace("/login");
@@ -49,6 +117,7 @@ export default function ConsoleLayout({
     return (
       <div className="session-loading">
         Unable to connect to the backend.
+
         <button onClick={() => window.location.reload()}>
           Retry
         </button>
@@ -74,7 +143,8 @@ export default function ConsoleLayout({
         <button
           className="navigation-toggle"
           aria-label="Toggle navigation"
-          aria-expanded={sidebarOpen}
+          aria-expanded={sidebarOpen && !isRecordForm}
+          disabled={isRecordForm}
           onClick={() => setSidebarOpen(!sidebarOpen)}
         >
           <PanelLeft size={17} />
@@ -84,29 +154,31 @@ export default function ConsoleLayout({
 
           <Link href="/dashboard">Route 53</Link>
 
-          {segments.map((segment, index) => {
-            const last = index === segments.length - 1;
-
-            const href =
-              "/" + segments.slice(0, index + 1).join("/");
+          {breadcrumbs.map((breadcrumb, index) => {
+            const last = index === breadcrumbs.length - 1;
 
             return (
               <span
                 className="breadcrumb-item"
-                key={href}
+                key={breadcrumb.href ?? breadcrumb.label}
               >
-                <span className="breadcrumb-separator">/</span>
+                <span className="breadcrumb-separator">
+                  /
+                </span>
 
-                {last ? (
-                  <span>{formatSegment(segment)}</span>
+                {last || !breadcrumb.href ? (
+                  <span aria-current={last ? "page" : undefined}>
+                    {breadcrumb.label}
+                  </span>
                 ) : (
-                  <Link href={href}>
-                    {formatSegment(segment)}
+                  <Link href={breadcrumb.href}>
+                    {breadcrumb.label}
                   </Link>
                 )}
               </span>
             );
           })}
+
         </div>
 
         <div className="breadcrumb-tools">
@@ -114,11 +186,12 @@ export default function ConsoleLayout({
           <Info size={17} />
           <TerminalSquare size={17} />
         </div>
+
       </div>
 
       <div className="console-body">
 
-        {sidebarOpen && (
+        {sidebarOpen && !isRecordForm && (
           <Sidebar onClose={() => setSidebarOpen(false)} />
         )}
 
@@ -127,6 +200,9 @@ export default function ConsoleLayout({
         </main>
 
       </div>
+
+      <ConsoleFooter />
+
     </div>
   );
 }

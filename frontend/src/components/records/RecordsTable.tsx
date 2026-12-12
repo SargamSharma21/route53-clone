@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import DeleteRecordsModal from "@/components/records/DeleteRecordsModal";
 import {
   Table,
@@ -39,7 +38,6 @@ export default function RecordsTable({
   onNotification,
   onViewHistory,
 }: Props) {
-  const router = useRouter();
 
   const [search, setSearch] = useState("");
   const [recordType, setRecordType] = useState("");
@@ -319,6 +317,7 @@ export default function RecordsTable({
                     label: "All types",
                     value: "",
                   },
+                  { label: "SOA", value: "SOA" },
                   ...RECORD_TYPES.map((type) => ({
                     label: type.value,
                     value: type.value,

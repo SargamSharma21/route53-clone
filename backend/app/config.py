@@ -9,14 +9,18 @@ COOKIE_SECURE = (
 
 DEMO_ACCOUNTS = {
     "demo@example.com": {
-        "password": "Demo1234",
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$J5ndtY8ewWzG/gLlVFUBfg$CqCrKoAIVulyUiNeyr42hCKeeaWXCdkNL6xnr0Zp2QQ",
         "display_name": "Demo User"
     },
     "tester@example.com": {
-        "password": "Test1234",
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/+jxCDDwhSdlW35FckGdEg$Yxt1eaR6hV+RJRcy0SDtcnAqjpwm0t6FoxI38EEAk5U",
         "display_name": "Test User"
     }
 }
+
+DUMMY_PASSWORD_HASH = (
+    "$argon2id$v=19$m=65536,t=3,p=4$FzkBdajniSGURPpPM3uOqw$r6NZ7IFa3WvB2aKPX0UePds1rJiTovf/T/hDgaFPXXo"
+)
 
 ALLOWED_ORIGINS = {
     origin.strip()

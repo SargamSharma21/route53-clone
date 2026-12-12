@@ -1,5 +1,3 @@
-import secrets
-
 from fastapi import (
     APIRouter,
     Depends,
@@ -22,10 +20,12 @@ from app.services.auth import (
     revoke_session
 )
 
+from app.services.passwords import verify_password
 from app.services.security import verify_origin
 
 from app.config import (
     DEMO_ACCOUNTS,
+    DUMMY_PASSWORD_HASH,
     SESSION_COOKIE_NAME,
     SESSION_DURATION_HOURS,
     COOKIE_SECURE
@@ -50,10 +50,18 @@ def login(
 
     account = DEMO_ACCOUNTS.get(email)
 
-    if account is None or not secrets.compare_digest(
-        data.password.encode("utf-8"),
-        account["password"].encode("utf-8")
-    ):
+    stored_hash = (
+        account["password_hash"]
+        if account is not None
+        else DUMMY_PASSWORD_HASH
+    )
+
+    password_valid = verify_password(
+        data.password,
+        stored_hash
+    )
+
+    if account is None or not password_valid:
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password"

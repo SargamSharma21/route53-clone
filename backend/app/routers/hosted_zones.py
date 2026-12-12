@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
-
+from app.services.default_records import create_default_records
+from app.models.dns_record import DNSRecord
 from app.database import get_db
 from app.models.hosted_zone import HostedZone
 from app.schemas.hosted_zone import (
@@ -16,7 +17,11 @@ router = APIRouter(
     tags=["Hosted Zones"]
 )
 
-@router.post("", response_model=ZoneResponse, status_code=201)
+@router.post(
+    "",
+    response_model=ZoneResponse,
+    status_code=201
+)
 def create_zone(
     data: ZoneCreate,
     db: Session = Depends(get_db)
@@ -28,6 +33,11 @@ def create_zone(
     )
 
     db.add(zone)
+
+    db.flush()
+
+    create_default_records(db, zone)
+
     db.commit()
     db.refresh(zone)
 
@@ -134,6 +144,24 @@ def delete_zone(
         raise HTTPException(
             status_code=404,
             detail="Hosted zone not found"
+        )
+
+    custom_record_count = db.scalar(
+        select(func.count())
+        .select_from(DNSRecord)
+        .where(
+            DNSRecord.zone_id == zone_id,
+            DNSRecord.is_default == False
+        )
+    )
+
+    if custom_record_count > 0:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Delete all non-default DNS records "
+                "before deleting the hosted zone"
+            )
         )
 
     db.delete(zone)

@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from app.database import Base, engine
 from app.models.hosted_zone import HostedZone
 from app.routers.hosted_zones import router as zones_router
+from app.models.dns_record import DNSRecord
+from app.routers.dns_records import router as records_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -19,6 +21,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 app.include_router(zones_router)
+app.include_router(records_router)
 
 @app.get("/api/health")
 def health_check():

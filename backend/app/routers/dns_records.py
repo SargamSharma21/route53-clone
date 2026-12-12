@@ -6,6 +6,10 @@ from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app.models.hosted_zone import HostedZone
 from app.models.dns_record import DNSRecord
+from app.models.user import User
+from app.services.auth import get_current_user
+from app.services.hosted_zones import get_owned_zone
+from app.services.security import verify_origin
 
 from app.schemas.dns_record import (
     RecordCreate,
@@ -21,7 +25,8 @@ from app.validators.dns import (
 
 router = APIRouter(
     prefix="/api/zones/{zone_id}/records",
-    tags=["DNS Records"]
+    tags=["DNS Records"],
+    dependencies=[Depends(verify_origin)]
 )
 
 def get_zone_or_404(db: Session, zone_id: str):
@@ -95,17 +100,16 @@ def check_record_conflicts(
             )
 
 
-@router.post(
-    "",
-    response_model=RecordResponse,
-    status_code=201
-)
+@router.post("", response_model=RecordResponse, status_code=201)
 def create_record(
     zone_id: str,
     data: RecordCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    zone = get_zone_or_404(db, zone_id)
+    zone = get_owned_zone(
+        db, zone_id, current_user.id
+    )
 
     name = normalize_record_name(
         data.name,
@@ -160,9 +164,10 @@ def list_records(
     record_type: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    get_zone_or_404(db, zone_id)
+    get_owned_zone(db, zone_id, current_user.id)
 
     stmt = select(DNSRecord).where(
         DNSRecord.zone_id == zone_id
@@ -225,36 +230,31 @@ def list_records(
     }
 
 
-@router.get(
-    "/{record_id}",
-    response_model=RecordResponse
-)
+@router.get("/{record_id}", response_model=RecordResponse)
 def get_record(
     zone_id: str,
     record_id: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
+    get_owned_zone(db, zone_id, current_user.id)
+
     return get_record_or_404(
-        db,
-        zone_id,
-        record_id
+        db, zone_id, record_id
     )
 
-
-@router.patch(
-    "/{record_id}",
-    response_model=RecordResponse
-)
+@router.patch("/{record_id}", response_model=RecordResponse)
 def update_record(
     zone_id: str,
     record_id: str,
     data: RecordUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
+    get_owned_zone(db, zone_id, current_user.id)
+
     record = get_record_or_404(
-        db,
-        zone_id,
-        record_id
+        db, zone_id, record_id
     )
 
     if record.is_default:
@@ -277,19 +277,17 @@ def update_record(
     return record
 
 
-@router.delete(
-    "/{record_id}",
-    status_code=204
-)
+@router.delete("/{record_id}", status_code=204)
 def delete_record(
     zone_id: str,
     record_id: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
+    get_owned_zone(db, zone_id, current_user.id)
+
     record = get_record_or_404(
-        db,
-        zone_id,
-        record_id
+        db, zone_id, record_id
     )
 
     if record.is_default:

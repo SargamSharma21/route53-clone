@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import String, DateTime, CheckConstraint
+from sqlalchemy import String, DateTime, CheckConstraint ,  ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -24,6 +24,12 @@ class HostedZone(Base):
         String(32),
         primary_key=True,
         default=generate_zone_id
+    )
+    
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
     )
 
     domain_name: Mapped[str] = mapped_column(

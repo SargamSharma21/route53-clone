@@ -441,3 +441,24 @@ a {
     display: none;
   }
 }
+
+/* Resource management */
+
+.aws-resource-link {
+  color: #315cff;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.aws-resource-link:hover {
+  color: #2348dc;
+}
+
+.console-content form {
+  max-width: 1200px;
+}
+
+.console-content h1 {
+  letter-spacing: -0.3px;
+}

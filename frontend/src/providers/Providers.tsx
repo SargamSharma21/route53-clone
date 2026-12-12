@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, ReactNode } from "react";
+import { useState, useEffect, ReactNode } from "react";
 
 import {
   QueryClient,
@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 
 import { AuthProvider } from "./AuthProvider";
+import { applyConsoleTheme } from "@/config/theme";
 
 export default function Providers({
   children,
@@ -26,7 +27,9 @@ export default function Providers({
         },
       })
   );
-
+  useEffect(() => {
+  applyConsoleTheme();
+    }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

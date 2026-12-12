@@ -1,14 +1,28 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator
+)
+
 import re
 
 
 class ZoneCreate(BaseModel):
-    domain_name: str = Field(min_length=1, max_length=253)
+    domain_name: str = Field(
+        min_length=1, max_length=253
+    )
+
     zone_type: Literal["public", "private"] = "public"
-    comment: str = Field(default="", max_length=256)
+
+    comment: str = Field(
+        default="", max_length=256
+    )
+
+    tier: Literal["standard", "advanced"] = "standard"
 
     @field_validator("domain_name")
     @classmethod
@@ -27,7 +41,11 @@ class ZoneCreate(BaseModel):
 
 
 class ZoneUpdate(BaseModel):
-    comment: str = Field(max_length=256)
+    comment: str | None = Field(
+        default=None, max_length=256
+    )
+
+    tier: Literal["standard", "advanced"] | None = None
 
 
 class ZoneResponse(BaseModel):
@@ -37,6 +55,9 @@ class ZoneResponse(BaseModel):
     domain_name: str
     zone_type: str
     comment: str
+    tier: str
+    record_count: int = 0
+
     created_at: datetime
     updated_at: datetime
 

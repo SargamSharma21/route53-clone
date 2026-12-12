@@ -12,10 +12,11 @@ from app.models.session import UserSession
 from app.routers.auth import router as auth_router
 from app.models.zone_tag import ZoneTag
 from app.models.change_history import ChangeHistory
+from app.routers.zone_tags import router as tags_router
+from app.routers.change_history import router as history_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
     yield
 
 
@@ -28,6 +29,8 @@ app = FastAPI(
 app.include_router(zones_router)
 app.include_router(records_router)
 app.include_router(auth_router)
+app.include_router(tags_router)
+app.include_router(history_router)
 
 @app.get("/api/health")
 def health_check():
